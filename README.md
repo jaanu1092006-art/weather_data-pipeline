@@ -22,7 +22,7 @@ This project showcases:
 
 The architecture flow is shown below:
 
-![Weather Pipeline](assets/weather-pipeline.png.png)
+![Weather Pipeline](assets/weatherapi.jpeg)
 
 ### Workflow Steps
 
