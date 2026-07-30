@@ -1,29 +1,46 @@
 import json
 import boto3
-import time
+import requests
 
-s3 = boto3.client("s3")
+# DynamoDB Resource
+dynamodb = boto3.resource('dynamodb')
+table = dynamodb.Table('apiweather')
 
-BUCKET_NAME = "apii-weatherrr"   
+# WeatherAPI Key
+API_KEY = "https://api.open-meteo.com/v1/forecast"
+
+def get_weather_data(city):
+    api_url = f"https://api.open-meteo.com/v1/forecast{API_KEY}&q={city}"
+
+    response = requests.get(api_url)
+
+    if response.status_code != 200:
+        raise Exception(response.text)
+
+    return response.json()
+
+
 def lambda_handler(event, context):
 
-    data = {
-        "city": "Kochi",
-        "temperature": 30,
-        "humidity": 75,
-        "time": time.strftime("%Y-%m-%d %H:%M:%S")
+    city = "Kochi"
+
+    weather = get_weather_data(city)
+
+    item = {
+        "id": city,
+        "temperature": str(weather["current"]["temp_c"]),
+        "humidity": str(weather["current"]["humidity"]),
+        "weather": weather["current"]["condition"]["text"]
     }
 
-    file_name = f"weather-{int(time.time())}.json"
-
-    s3.put_object(
-        Bucket=BUCKET_NAME,
-        Key=file_name,
-        Body=json.dumps(data),
-        ContentType="application/json"
-    )
+    table.put_item(Item=item)
 
     return {
         "statusCode": 200,
-        "body": json.dumps("File uploaded successfully")
+        "body": json.dumps({
+            "message": "Weather data stored in DynamoDB",
+            "data": item
+        })
     }
+
+  
